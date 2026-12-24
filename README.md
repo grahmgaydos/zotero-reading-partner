@@ -8,8 +8,8 @@ It has its own model settings, separate from the [PDF Auto-Summariser](https://g
 
 - **Open a PDF** and click the speech-bubble icon in the reader's right-hand side nav. The chat is a section of that pane, and the status line shows what's in context, for example "paper · 12 highlights · 2 notes".
 - **Talk.** Enter sends and Shift+Enter starts a new line. Each paper has its own conversation, kept between sessions. **New** starts over, and **Save** writes the whole conversation to a child note.
-- **Discuss a passage.** Select text in the PDF and choose **Discuss** in the popup, or right-click and choose **Discuss with Reading Partner**. The passage is attached to your next message. Right-clicking an annotation in the sidebar offers the same, with your comment included.
-- **Send a passage to the Claude desktop app.** Select text and choose **Send to Claude**, or right-click a selection or annotation. The quote, its citation and page, your comment if it has one, and a link back to the page are pasted into whichever conversation is open in Claude, ready for you to add your question. It never sends the message for you. macOS only; the first time, turn on Zotero in System Settings → Privacy & Security → Accessibility. Without that, or on other systems, the passage is copied for you to paste.
+- **Discuss a passage.** Select text in the PDF and choose **Discuss** in the popup, or right-click and choose **Discuss with Reading Partner**. The passage is attached to your next message. Clicking an existing highlight shows the same button in its popup, with your comment included; so does right-clicking an annotation.
+- **Send a passage to the Claude desktop app.** Select text, or click an existing highlight, and choose **Send to Claude**. It's in the right-click menus too. The quote, its citation and page, your comment if it has one, and a link back to the page are pasted into whichever conversation is open in Claude, ready for you to add your question. It never sends the message for you. macOS only; the first time, turn on Zotero in System Settings → Privacy & Security → Accessibility. Without that, or on other systems, the passage is copied for you to paste.
 - **Pull an idea into the PDF.** On a reply, click **Pin** (or right-click → *Pin for a passage*). If you have selected part of the reply, only that part is pinned. Then select a passage in the PDF and choose **Add pinned point as comment**. This creates a highlight in your chosen colour with the pinned text as its comment. On an existing annotation, right-click → **Append pinned point to comment** does the same thing there.
 - **Save as note** on a reply (or the selected part of it) adds it as a child note.
 - **Read it against another paper.** **Readings** lists the other papers in this one's collections, plus any Zotero "Related" items. Tick the ones this paper responds to or argues with. Their text, and your highlights on them, join the conversation as secondary readings, for setting the texts against each other rather than summarising them. The status line counts them.
@@ -71,6 +71,7 @@ Logs: Help → Debug Output Logging, filter for `[Reading Partner]`. Release ste
 src/index.ts          startup/shutdown, notifier that marks context dirty
 src/lib/pane.ts       the chat section (ItemPaneManager.registerSection)
 src/lib/reader.ts     reader hooks: selection popup, page and annotation context menus
+src/lib/annotation-popup.ts  buttons in the popup on an existing highlight
 src/lib/session.ts    per-PDF conversation, sending, persistence
 src/lib/context.ts    paper text, other readings, highlights/comments/notes → prompt blocks
 src/lib/backends.ts   streaming chat for Ollama / OpenAI-compatible / Anthropic
@@ -84,6 +85,7 @@ src/lib/markdown.ts   minimal, DOM-only Markdown for replies
 ### Known rough edges
 
 - The page's right-click menu doesn't receive the text selection, so `reader.ts` reads it from the reader's internal state (`_internalReader._state`). If a Zotero update moves that, the right-click items disappear, and the selection-popup buttons still work.
+- Zotero has no plugin hook for the popup on an existing highlight, so `annotation-popup.ts` watches for it. The popup only appears when the annotations sidebar is closed; with it open, use the right-click menu.
 - Text extraction doesn't keep page numbers in the paper text. Page numbers reach the model through your annotations and quoted passages.
 - Wiki drafts from small local models sometimes overstate agreement ("the pair agreed…"). That's what the review step is for, and larger models do better.
 - Highlights on a brought-in reading are read when you pick it. Ones you add later appear after you re-pick it in Readings.

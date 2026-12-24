@@ -2,12 +2,29 @@
 // right-click menu on the page, and the right-click menu on annotations.
 
 import { getSession, type Focus } from "./session";
+import { unwatchAnnotationPopups, watchAnnotationPopup, type PopupAction, type PopupAnnotation } from "./annotation-popup";
 import { revealPane } from "./pane";
 import { sendToClaude, type Passage } from "./claude";
 import { addHighlightWithComment, appendToAnnotationComment, getPin, setPin } from "./writeback";
 
 type Handler = (event: any) => void;
 const handlers: [string, Handler][] = [];
+
+const NO_TEXT = "(an image or note annotation)";
+
+const POPUP_ACTIONS: PopupAction[] = [
+  { label: "Discuss", run: (reader, a) => discuss(reader, popupFocus(a)) },
+  {
+    label: "Send to Claude",
+    run: (reader, a) =>
+      send(reader, {
+        ...popupFocus(a),
+        pageIndex: pageIndexOf(a.position),
+        // Annotations embedded in the PDF file have no Zotero item to link to.
+        annotationKey: annotationByKey(reader, a.id) ? a.id : undefined,
+      }),
+  },
+];
 
 export function registerReaderHooks(pluginID: string): void {
   on(pluginID, "renderTextSelectionPopup", ({ reader, doc, params, append }) => {
@@ -25,6 +42,18 @@ export function registerReaderHooks(pluginID: string): void {
     }
     append(row);
   });
+
+  // The popup on an existing highlight. The toolbar event is just the signal
+  // that a reader has opened; readers already open are picked up here.
+  const watch = (reader: any) => watchAnnotationPopup(reader, POPUP_ACTIONS, popupButton);
+  on(pluginID, "renderToolbar", ({ reader }) => watch(reader));
+  for (const reader of Zotero.Reader._readers ?? []) {
+    try {
+      watch(reader);
+    } catch (e: any) {
+      log(`annotation popup: ${e?.message || e}`);
+    }
+  }
 
   // The page's right-click menu doesn't receive the selection, so read it
   // from the reader's own selection-popup state. That's internal to the
@@ -56,11 +85,7 @@ export function registerReaderHooks(pluginID: string): void {
     append({
       label: "Discuss with Reading Partner",
       onCommand: () =>
-        discuss(reader, {
-          text: annotation.annotationText || "(an image or note annotation)",
-          pageLabel: annotation.annotationPageLabel || undefined,
-          comment: annotation.annotationComment || undefined,
-        }),
+        discuss(reader, annotationFocus(annotation)),
     });
     append({
       label: "Send to Claude",
@@ -90,6 +115,7 @@ export function registerReaderHooks(pluginID: string): void {
 export function unregisterReaderHooks(): void {
   for (const [type, handler] of handlers) Zotero.Reader.unregisterEventListener(type, handler);
   handlers.length = 0;
+  unwatchAnnotationPopups();
 }
 
 function on(pluginID: string, type: string, handler: Handler): void {
@@ -129,13 +155,19 @@ function annotationPassage(annotation: any): Passage {
   } catch {
     /* no page in the link */
   }
+  return { ...annotationFocus(annotation), pageIndex: pageIndexOf(position), annotationKey: annotation.key };
+}
+
+function annotationFocus(annotation: any): Focus {
   return {
-    text: annotation.annotationText || "(an image or note annotation)",
+    text: annotation.annotationText || NO_TEXT,
     pageLabel: annotation.annotationPageLabel || undefined,
-    pageIndex: pageIndexOf(position),
     comment: annotation.annotationComment || undefined,
-    annotationKey: annotation.key,
   };
+}
+
+function popupFocus(a: PopupAnnotation): Focus {
+  return { text: a.text || NO_TEXT, pageLabel: a.pageLabel || undefined, comment: a.comment || undefined };
 }
 
 // EPUB and snapshot positions have no page index.
