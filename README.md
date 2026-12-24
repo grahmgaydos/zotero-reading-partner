@@ -9,6 +9,7 @@ It has its own model settings, separate from the [PDF Auto-Summariser](https://g
 - **Open a PDF** and click the speech-bubble icon in the reader's right-hand side nav. The chat is a section of that pane, and the status line shows what's in context, for example "paper · 12 highlights · 2 notes".
 - **Talk.** Enter sends and Shift+Enter starts a new line. Each paper has its own conversation, kept between sessions. **New** starts over, and **Save** writes the whole conversation to a child note.
 - **Discuss a passage.** Select text in the PDF and choose **Discuss** in the popup, or right-click and choose **Discuss with Reading Partner**. The passage is attached to your next message. Right-clicking an annotation in the sidebar offers the same, with your comment included.
+- **Send a passage to the Claude desktop app.** Select text and choose **Send to Claude**, or right-click a selection or annotation. The quote, its citation and page, your comment if it has one, and a link back to the page are pasted into whichever conversation is open in Claude, ready for you to add your question. It never sends the message for you. macOS only; the first time, turn on Zotero in System Settings → Privacy & Security → Accessibility. Without that, or on other systems, the passage is copied for you to paste.
 - **Pull an idea into the PDF.** On a reply, click **Pin** (or right-click → *Pin for a passage*). If you have selected part of the reply, only that part is pinned. Then select a passage in the PDF and choose **Add pinned point as comment**. This creates a highlight in your chosen colour with the pinned text as its comment. On an existing annotation, right-click → **Append pinned point to comment** does the same thing there.
 - **Save as note** on a reply (or the selected part of it) adds it as a child note.
 - **Read it against another paper.** **Readings** lists the other papers in this one's collections, plus any Zotero "Related" items. Tick the ones this paper responds to or argues with. Their text, and your highlights on them, join the conversation as secondary readings, for setting the texts against each other rather than summarising them. The status line counts them.
@@ -73,6 +74,7 @@ src/lib/reader.ts     reader hooks: selection popup, page and annotation context
 src/lib/session.ts    per-PDF conversation, sending, persistence
 src/lib/context.ts    paper text, other readings, highlights/comments/notes → prompt blocks
 src/lib/backends.ts   streaming chat for Ollama / OpenAI-compatible / Anthropic
+src/lib/claude.ts     Send to Claude: copies a passage and pastes it into the desktop app
 src/lib/writeback.ts  pin, highlight-with-comment, notes
 src/lib/wiki.ts       research-wiki entries (shares the summariser's page format)
 src/lib/pdf.ts        text extraction (copied from the summariser)

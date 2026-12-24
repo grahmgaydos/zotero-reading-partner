@@ -3,6 +3,7 @@
 
 import { getSession, type Focus } from "./session";
 import { revealPane } from "./pane";
+import { sendToClaude, type Passage } from "./claude";
 import { addHighlightWithComment, appendToAnnotationComment, getPin, setPin } from "./writeback";
 
 type Handler = (event: any) => void;
@@ -14,7 +15,8 @@ export function registerReaderHooks(pluginID: string): void {
     const row = doc.createElement("div");
     row.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px;";
     row.append(
-      popupButton(doc, "Discuss", () => discuss(reader, selectionFocus(selection)))
+      popupButton(doc, "Discuss", () => discuss(reader, selectionFocus(selection))),
+      popupButton(doc, "Send to Claude", () => send(reader, selectionPassage(selection)))
     );
     if (getPin()) {
       row.append(
@@ -34,6 +36,10 @@ export function registerReaderHooks(pluginID: string): void {
     append({
       label: "Discuss with Reading Partner",
       onCommand: () => discuss(reader, selectionFocus(selection)),
+    });
+    append({
+      label: "Send to Claude",
+      onCommand: () => send(reader, selectionPassage(selection)),
     });
     if (getPin()) {
       append({
@@ -55,6 +61,10 @@ export function registerReaderHooks(pluginID: string): void {
           pageLabel: annotation.annotationPageLabel || undefined,
           comment: annotation.annotationComment || undefined,
         }),
+    });
+    append({
+      label: "Send to Claude",
+      onCommand: () => send(reader, annotationPassage(annotation)),
     });
     const pin = getPin();
     if (pin) {
@@ -108,6 +118,31 @@ function selectionFocus(selection: any): Focus {
   return { text: String(selection.text || "").trim(), pageLabel: selection.pageLabel || undefined };
 }
 
+function selectionPassage(selection: any): Passage {
+  return { ...selectionFocus(selection), pageIndex: pageIndexOf(selection.position) };
+}
+
+function annotationPassage(annotation: any): Passage {
+  let position: any;
+  try {
+    position = JSON.parse(annotation.annotationPosition);
+  } catch {
+    /* no page in the link */
+  }
+  return {
+    text: annotation.annotationText || "(an image or note annotation)",
+    pageLabel: annotation.annotationPageLabel || undefined,
+    pageIndex: pageIndexOf(position),
+    comment: annotation.annotationComment || undefined,
+    annotationKey: annotation.key,
+  };
+}
+
+// EPUB and snapshot positions have no page index.
+function pageIndexOf(position: any): number | undefined {
+  return typeof position?.pageIndex === "number" ? position.pageIndex : undefined;
+}
+
 function currentSelection(reader: any): any {
   const state = reader._internalReader?._state;
   return state?.primaryViewSelectionPopup?.annotation ?? state?.secondaryViewSelectionPopup?.annotation;
@@ -132,6 +167,12 @@ function discuss(reader: any, focus: Focus): void {
   clearSelection(reader);
   getSession(reader.itemID).setDraftFocus(focus);
   revealPane();
+}
+
+function send(reader: any, passage: Passage): void {
+  const attachment = Zotero.Items.get(reader.itemID);
+  clearSelection(reader);
+  sendToClaude(attachment, passage).catch((e: any) => log(`send to Claude failed: ${e?.message || e}`));
 }
 
 function attachPin(reader: any, selection: any): void {
